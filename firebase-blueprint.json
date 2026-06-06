@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "An individual financial ledger entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique transaction ID" },
+        "date": { "type": "string", "description": "Date of the transaction in YYYY-MM-DD" },
+        "amount": { "type": "number", "description": "The expense or income value" },
+        "merchant": { "type": "string", "description": "Name of the business entity or merchant" },
+        "category": { "type": "string", "description": "The category of the ledger expense" },
+        "source": { "type": "string", "enum": ["manual", "email", "simulated_sync"] },
+        "sourceDetail": { "type": "string", "description": "Origin detail note e.g. Card Sync or pasted receipt" },
+        "aiConfidence": { "type": "integer", "description": "Confidence percentage of AI categorization, 0 to 100" },
+        "aiReasoning": { "type": "string", "description": "The model explanation behind category assignment" },
+        "status": { "type": "string", "enum": ["categorized", "needs_review"] }
+      },
+      "required": ["id", "date", "amount", "merchant", "category", "source", "sourceDetail", "aiConfidence", "aiReasoning", "status"]
+    },
+    "CategoryRule": {
+      "title": "CategoryRule",
+      "description": "A merchant name mapping rule to override AI",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "pattern": { "type": "string", "description": "Sub-string matching merchant pattern" },
+        "targetCategory": { "type": "string", "description": "The taxonomy category to map the transaction into" }
+      },
+      "required": ["id", "pattern", "targetCategory"]
+    },
+    "BudgetLimit": {
+      "title": "BudgetLimit",
+      "description": "Allocated spending limit cap per ledger category",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "limit": { "type": "number" }
+      },
+      "required": ["category", "limit"]
+    },
+    "EmailMock": {
+      "title": "EmailMock",
+      "description": "Scanned or synced simulated email billing statement",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sender": { "type": "string" },
+        "subject": { "type": "string" },
+        "date": { "type": "string" },
+        "body": { "type": "string" },
+        "status": { "type": "string", "enum": ["unread", "imported", "ignored"] },
+        "estimatedAmount": { "type": "number" }
+      },
+      "required": ["id", "sender", "subject", "date", "body", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "A list of financial transactions recorded for this user"
+    },
+    "/users/{userId}/rules/{ruleId}": {
+      "schema": "CategoryRule",
+      "description": "User defined rules that re-route matching merchants to selected categories"
+    },
+    "/users/{userId}/budgets/{categoryId}": {
+      "schema": "BudgetLimit",
+      "description": "Spending caps registered per category by the user"
+    },
+    "/users/{userId}/emails/{emailId}": {
+      "schema": "EmailMock",
+      "description": "Gmail email items imported by the user for processing"
+    }
+  }
+}

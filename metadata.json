@@ -1,0 +1,6 @@
+{
+  "name": "Finance Habit Tracker",
+  "description": "Track personal finance habits, automatically categorize expenses from emails, view reports, and receive personalized coaching suggestions to improve spending habits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

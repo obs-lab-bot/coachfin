@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common validations
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Match rules for user data
+    match /users/{userId} {
+      allow read, write: if true;
+
+      // Subcollections
+      match /transactions/{transactionId} {
+        allow read: if true;
+        allow write: if isValidId(transactionId) && isValidTransaction(request.resource.data);
+      }
+
+      match /rules/{ruleId} {
+        allow read: if true;
+        allow write: if isValidId(ruleId) && isValidRule(request.resource.data);
+      }
+
+      match /budgets/{categoryId} {
+        allow read: if true;
+        allow write: if isValidId(categoryId) && isValidBudget(request.resource.data);
+      }
+
+      match /emails/{emailId} {
+        allow read: if true;
+        allow write: if isValidId(emailId) && isValidEmail(request.resource.data);
+      }
+    }
+
+    // Helpers
+    function isValidTransaction(tx) {
+      return tx.id is string && tx.id.size() <= 128
+        && tx.date is string && tx.date.size() == 10
+        && (tx.amount is int || tx.amount is float)
+        && tx.merchant is string && tx.merchant.size() <= 200
+        && tx.category is string && tx.category.size() <= 100
+        && tx.source is string && (tx.source == 'manual' || tx.source == 'email' || tx.source == 'simulated_sync')
+        && tx.sourceDetail is string && tx.sourceDetail.size() <= 200
+        && (tx.aiConfidence is int || tx.aiConfidence is float) && tx.aiConfidence >= 0 && tx.aiConfidence <= 100
+        && tx.aiReasoning is string && tx.aiReasoning.size() <= 1000
+        && tx.status is string && (tx.status == 'categorized' || tx.status == 'needs_review');
+    }
+
+    function isValidRule(rule) {
+      return rule.id is string && rule.id.size() <= 128
+        && rule.pattern is string && rule.pattern.size() <= 100 && rule.pattern.size() > 0
+        && rule.targetCategory is string && rule.targetCategory.size() <= 100;
+    }
+
+    function isValidBudget(b) {
+      return b.category is string && b.category.size() <= 100
+        && (b.limit is int || b.limit is float) && b.limit >= 0;
+    }
+
+    function isValidEmail(em) {
+      return em.id is string && em.id.size() <= 128
+        && em.sender is string && em.sender.size() <= 200
+        && em.subject is string && em.subject.size() <= 200
+        && em.date is string && em.date.size() <= 50
+        && em.body is string && em.body.size() <= 10000
+        && em.status is string && (em.status == 'unread' || em.status == 'imported' || em.status == 'ignored')
+        && (!('estimatedAmount' in em) || em.estimatedAmount is int || em.estimatedAmount is float);
+    }
+  }
+}
